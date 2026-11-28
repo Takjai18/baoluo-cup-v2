@@ -47,6 +47,35 @@ const PARTS = {
     { id: "bx-45", code: "BX-45", name: "武士魂斬", en: "SamuraiCalibur", series: "BX", tier: "" },
     { id: "bx-49", code: "BX-49", name: "蒼龍突擊", en: "DranStrike", series: "BX", tier: "T1" },
     { id: "bx-50", code: "BX-50", name: "天界之環", en: "Heaven's Ring", series: "BX", tier: "" },
+    { id: "bx-52", code: "BX-52", name: "光耀龍騎士", en: "LusterDragoon", series: "BX", tier: "" },
+    {
+      id: "bx-53-wizardarrow-v2",
+      code: "BX-53",
+      name: "魔導幻箭 V2",
+      en: "WizardArrowV2",
+      series: "BX",
+      tier: "",
+      staffCode: "BX53-幻箭V2",
+    },
+    {
+      id: "bx-53-knightshield-v2",
+      code: "BX-53",
+      name: "騎士重盾 V2",
+      en: "KnightShieldV2",
+      series: "BX",
+      tier: "",
+      staffCode: "BX53-重盾V2",
+    },
+    { id: "bx-54", code: "BX-54", name: "勝利超神", en: "SiegSuperion", series: "BX", tier: "" },
+    {
+      id: "cx-20-hellsscythe-v2",
+      code: "CX-20",
+      name: "惡魔紅鐮 V2",
+      en: "HellsScytheV2",
+      series: "BX",
+      tier: "",
+      staffCode: "CX20-紅鐮V2",
+    },
 
     // ── BXG（X-Over／復刻；產品碼常標 BX-00／BXG-xx）──
     { id: "bxg-01", code: "BXG-01", name: "升龍螺旋", en: "DranzerSpiral", series: "BXG", tier: "", staffCode: "BXG01" },
@@ -94,6 +123,7 @@ const PARTS = {
     { id: "ux-15", code: "UX-15", name: "鮫鯊狂鱗", en: "SharkScale", series: "UX", tier: "T0" },
     { id: "ux-16", code: "UX-16", name: "時鐘幻影", en: "ClockMirage", series: "UX", tier: "T1" },
     { id: "ux-17", code: "UX-17", name: "隕星龍騎士", en: "MeteorDragoon", series: "UX", tier: "T0" },
+    { id: "ux-18", code: "UX-18", name: "木乃伊詛咒", en: "MummyCurse", series: "UX", tier: "", integratedRatchet: false },
     // UX-19 起新 UX 一體化固鎖（登記時無需另選固鎖）
     { id: "ux-19", code: "UX-19", name: "子彈獅鷲", en: "BulletGriffon", series: "UX", tier: "T1", integratedRatchet: true },
     { id: "ux-20", code: "UX-20", name: "榮耀戰神", en: "GloryValkyrie", series: "UX", tier: "T0", integratedRatchet: true },
@@ -126,6 +156,8 @@ const PARTS = {
     { bladeId: "bx-23", label: "BX23 鳳凰飛翼" },
     { bladeId: "bx-34", label: "BX34 蒼穹龍騎士" },
     { bladeId: "bx-49", label: "BX49 蒼龍突擊" },
+    { bladeId: "bx-52", label: "BX52 光耀龍騎士" },
+    { bladeId: "bx-54", label: "BX54 勝利超神" },
     { bladeId: "t0-aero-pegasus", label: "UX00 空力天馬" },
     { bladeId: "ux-03", label: "UX03 魔導神杖" },
     { bladeId: "ux-15", label: "UX15 鮫鯊狂鱗" },
@@ -144,12 +176,12 @@ const PARTS = {
     "2-60", "2-70", "2-80",
     "3-60", "3-70", "3-80", "3-85",
     "4-50", "4-55", "4-60", "4-70", "4-80",
-    "5-60", "5-70", "5-80",
+    "5-50", "5-60", "5-70", "5-80",
     "6-60", "6-70", "6-80",
     "7-55", "7-60", "7-70", "7-80",
     "8-70", "8-80",
     "9-60", "9-65", "9-70", "9-80",
-    "M-85",
+    "M-65", "M-85",
     "簡易固鎖",
   ],
 
@@ -158,10 +190,11 @@ const PARTS = {
     "1-50", "1-60", "1-70",
     "3-60", "3-70",
     "4-50",
-    "5-60", "5-70",
+    "5-50", "5-60", "5-70",
     "6-60",
     "7-60", "7-70",
     "9-60",
+    "M-65",
     "簡易固鎖",
   ],
 
@@ -174,26 +207,26 @@ const PARTS = {
     { label: "2", items: ["2-60", "2-70", "2-80"] },
     { label: "3", items: ["3-60", "3-70", "3-80", "3-85"] },
     { label: "4", items: ["4-50", "4-55", "4-60", "4-70", "4-80"] },
-    { label: "5", items: ["5-60", "5-70", "5-80"] },
+    { label: "5", items: ["5-50", "5-60", "5-70", "5-80"] },
     { label: "6", items: ["6-60", "6-70", "6-80"] },
     { label: "7", items: ["7-55", "7-60", "7-70", "7-80"] },
     { label: "8", items: ["8-70", "8-80"] },
     { label: "9", items: ["9-60", "9-65", "9-70", "9-80"] },
-    { label: "M", items: ["M-85"] },
+    { label: "M", items: ["M-65", "M-85"] },
     { label: "其他", items: ["簡易固鎖"] },
   ],
 
   /** 軸心完整列表（只顯示代碼） */
   bits: [
-    "F", "LF", "R", "A", "Q", "C", "L", "LR", "V", "GR", "Tr", "UF", "J", "FF", "RA",
-    "T", "HT", "P", "GP", "H", "U", "E", "TP", "M", "K", "Z", "Op", "I",
-    "B", "O", "GB", "DB", "G", "FB", "LO", "WB", "W",
+    "F", "LF", "R", "A", "Q", "C", "LC", "L", "LR", "V", "GR", "Tr", "UF", "J", "FF", "RA",
+    "T", "HT", "MT", "P", "LP", "GP", "H", "U", "E", "TP", "M", "K", "Z", "Op", "I",
+    "B", "O", "GB", "DB", "G", "FB", "LO", "WB", "W", "WW", "Y",
     "N", "HN", "S", "GN", "MN", "UN", "BS", "Nr", "NR", "DS", "GU",
   ],
 
   /** 常用軸心（快速 checkbox） */
   bitsFrequent: [
-    "LR", "R", "UF", "FF", "J", "L", "K", "H", "E", "NR", "B", "FB", "LO", "O", "P",
+    "LR", "R", "UF", "FF", "J", "L", "K", "H", "E", "NR", "B", "FB", "LO", "O", "P", "LC", "LP", "MT",
   ],
 
   /**
@@ -206,6 +239,7 @@ const PARTS = {
     { label: "Ball", items: ["B", "FB", "DB", "NR"] },
     { label: "Orb", items: ["O", "LO"] },
     { label: "其他常用", items: ["H", "E", "W", "M"] },
+    { label: "2026 新軸心", items: ["LC", "LP", "MT", "WW", "Y"] },
   ],
 
   /**
@@ -234,6 +268,8 @@ const PARTS = {
       { code: "CX-16", compact: "CX16", type: "expand" },
       { code: "CX-17", compact: "CX17", type: "expand" },
       { code: "CX-18", compact: "CX18", type: "expand" },
+      { code: "CX-19", compact: "CX19", type: "expand" },
+      { code: "CX-20", compact: "CX20", type: "expand" },
     ],
 
     lockChips: [
@@ -260,6 +296,9 @@ const PARTS = {
       { name: "海怪", en: "Kraken" },
       { name: "雄鹿", en: "Stag" },
       { name: "太陽", en: "Sol" },
+      { name: "鱷魚", en: "Croco" },
+      { name: "迪迦", en: "Tiga" },
+      { name: "EVA", en: "Evangelion" },
     ],
 
     /** 標準主刃 */
@@ -271,6 +310,7 @@ const PARTS = {
       { name: "九尾", en: "Brush" },
       { name: "爆擊", en: "Blast" },
       { name: "烈焰", en: "Flame" },
+      { name: "閃焰", en: "Flare" },
       { name: "日蝕", en: "Eclipse" },
       { name: "狩獵", en: "Hunt" },
       { name: "威能", en: "Might" },
@@ -285,6 +325,8 @@ const PARTS = {
       { name: "狂怒", en: "Rage" },
       { name: "三角", en: "Delta" },
       { name: "鞭打", en: "Whip" },
+      { name: "裂甲", en: "Tread" },
+      { name: "原力", en: "Force" },
     ],
 
     /** 輔助戰刃 — UI 只顯示代碼 */
@@ -293,12 +335,12 @@ const PARTS = {
       { code: "C" }, { code: "J" }, { code: "A" }, { code: "W" },
       { code: "D" }, { code: "F" }, { code: "H" }, { code: "K" },
       { code: "M" }, { code: "V" }, { code: "E" }, { code: "Z" },
-      { code: "O" }, { code: "G" },
+      { code: "O" }, { code: "G" }, { code: "Q" },
     ],
 
     /** 超越戰刃（僅 Expand）— UI 只顯示代碼 */
     overBlades: [
-      { code: "B" }, { code: "G" }, { code: "F" }, { code: "P" }, { code: "O" },
+      { code: "B" }, { code: "G" }, { code: "F" }, { code: "P" }, { code: "O" }, { code: "T" }, { code: "W" },
     ],
   },
 };
@@ -498,6 +540,8 @@ const BIT_NAME_TO_CODE = {
   accel: "A",
   quake: "Q",
   cyclone: "C",
+  "low cyclone": "LC",
+  lowcyclone: "LC",
   level: "L",
   "level reverse": "LR",
   levelreverse: "LR",
@@ -508,7 +552,11 @@ const BIT_NAME_TO_CODE = {
   taper: "T",
   "high taper": "HT",
   hightaper: "HT",
+  "metal taper": "MT",
+  metaltaper: "MT",
   point: "P",
+  "low point": "LP",
+  lowpoint: "LP",
   "gear point": "GP",
   gearpoint: "GP",
   "high ball": "H",
@@ -537,6 +585,10 @@ const BIT_NAME_TO_CODE = {
   loworb: "LO",
   "wall ball": "WB",
   wallball: "WB",
+  "wall wedge": "WW",
+  wallwedge: "WW",
+  yield: "Y",
+  yielding: "Y",
   needle: "N",
   "high needle": "HN",
   highneedle: "HN",
@@ -950,8 +1002,11 @@ function getBeyTier(bey) {
   return "";
 }
 
-/** 檢查本活動 T0/T1 限制 */
-function checkDeckRestrictions(player) {
+/** 檢查本活動 T0/T1 及重複零件限制（大會設定開啟「取消陀螺限制」時略過） */
+function checkDeckRestrictions(player, opts = {}) {
+  if (opts?.disabled || (typeof state !== "undefined" && state?.settings?.disableDeckRestrictions)) {
+    return [];
+  }
   const warnings = [];
   const blades = (player.beys || [])
     .map((b) => ({

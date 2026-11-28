@@ -170,6 +170,13 @@
                 <option value="B" selected>規則 B（簡易規則）</option>
               </select>
             </label>
+            <label class="settings-field">
+              <span class="section-label">陀螺限制</span>
+              <select id="setDeckRestrictions" class="input select part-select">
+                <option value="on" selected>啟用限制（T0／T1 及不可重複）</option>
+                <option value="off">取消陀螺限制（自由配搭）</option>
+              </select>
+            </label>
           </div>
           <p class="hint" id="qualifyRuleHint" style="margin-top:8px">預設規則 B（簡易入圍、獎勵壓制）。規則 A 為完整決策樹。詳情見「規則」頁。</p>
           <div id="swissCalcPanel" class="mt-16"></div>
@@ -924,8 +931,8 @@
   <script src="firebase-config.js?v=20260819e"></script>
   <script src="sync.js?v=20261129a"></script>
   <!-- cache-bust：確保 GitHub Pages 載入最新 JS -->
-  <script src="parts.js?v=20260824a"></script>
+  <script src="parts.js?v=20261129b"></script>
   <script src="cutoff.js?v=20260824a"></script>
-  <script src="app.js?v=20261129a"></script>
+  <script src="app.js?v=20261129b"></script>
 </body>
 </html>

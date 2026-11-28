@@ -239,6 +239,7 @@ function defaultSettings() {
     playerPreset: "16", // '8' | '16' | '32' | '64' | 'other'
     koSize: 4, // 淘汰賽名額：4 | 8 | 16
     qualifyRule: "B", // 入圍規則 A 完整決策樹／B 簡易（淨勝分、打贏出線）；預設 B
+    disableDeckRestrictions: false, // 取消陀螺限制（不檢查 T0／T1 及重複零件）
   };
 }
 
@@ -255,6 +256,7 @@ function normalizeSettings(s) {
     .trim()
     .toUpperCase();
   if (!QUALIFY_RULES.includes(qualifyRule)) qualifyRule = d.qualifyRule;
+  const disableDeckRestrictions = !!src.disableDeckRestrictions;
 
   if (!Number.isFinite(referees) || referees < 1) referees = d.referees;
   if (!Number.isFinite(stadiums) || stadiums < 1) stadiums = d.stadiums;
@@ -282,7 +284,16 @@ function normalizeSettings(s) {
   if (!Number.isFinite(koSize)) koSize = defaultKoSize(playerCount);
   koSize = getKoBracketSizeFor(playerCount, koSize);
 
-  return { referees, stadiums, swissRounds, playerCount, playerPreset, koSize, qualifyRule };
+  return {
+    referees,
+    stadiums,
+    swissRounds,
+    playerCount,
+    playerPreset,
+    koSize,
+    qualifyRule,
+    disableDeckRestrictions,
+  };
 }
 
 /** 實際可用報到站 = min(裁判, 對戰盤) */
@@ -355,7 +366,7 @@ function updateQualifyRuleHint(rule) {
 }
 
 function deckMetaScore(player) {
-  if (!player || typeof getBeyTier !== "function") return 0;
+  if (!player || typeof getBeyTier !== "function" || state?.settings?.disableDeckRestrictions) return 0;
   let s = 0;
   for (const b of player.beys || []) {
     const t = getBeyTier(b);
@@ -1987,6 +1998,7 @@ function saveSettingsFromForm() {
   const playerPreset = document.getElementById("setPlayerPreset")?.value || "16";
   const koSize = parseInt(document.getElementById("setKoSize")?.value, 10);
   const qualifyRule = document.getElementById("setQualifyRule")?.value || "B";
+  const disableDeckRestrictions = document.getElementById("setDeckRestrictions")?.value === "off";
   let playerCount;
   if (playerPreset === "other") {
     playerCount = parseInt(document.getElementById("setPlayerCountCustom")?.value, 10);
@@ -2003,6 +2015,7 @@ function saveSettingsFromForm() {
     playerPreset,
     koSize,
     qualifyRule,
+    disableDeckRestrictions,
   });
 
   if (state.phase !== "setup" && next.playerCount !== getTotalPlayers()) {
@@ -2122,7 +2135,7 @@ function saveSettingsFromForm() {
   saveState({ backup: "儲存設定" });
   render();
   toast(
-    `已儲存：${state.settings.playerCount} 人 · 瑞士 ${getSwissRounds()} 輪 · 淘汰 ${getKoBracketSize()} 強 · 入圍 ${qualifyRuleLabel(next.qualifyRule)} · 站 ${getActiveStations()}`,
+    `已儲存：${state.settings.playerCount} 人 · 瑞士 ${getSwissRounds()} 輪 · 淘汰 ${getKoBracketSize()} 強 · 入圍 ${qualifyRuleLabel(next.qualifyRule)} · ${next.disableDeckRestrictions ? "已取消陀螺限制" : "啟用陀螺限制"} · 站 ${getActiveStations()}`,
     "success"
   );
 }
@@ -6152,6 +6165,7 @@ function renderSettings() {
   const customEl = document.getElementById("setPlayerCountCustom");
   const koEl = document.getElementById("setKoSize");
   const qrEl = document.getElementById("setQualifyRule");
+  const drEl = document.getElementById("setDeckRestrictions");
   if (refEl) refEl.value = s.referees;
   if (stEl) stEl.value = s.stadiums;
   if (swEl) swEl.value = s.swissRounds;
@@ -6167,6 +6181,7 @@ function renderSettings() {
     koEl.value = String(s.koSize);
   }
   if (qrEl) qrEl.value = s.qualifyRule === "B" ? "B" : "A";
+  if (drEl) drEl.value = s.disableDeckRestrictions ? "off" : "on";
   updateQualifyRuleHint(s.qualifyRule);
   syncPlayerCountCustomVisibility();
 
@@ -6187,8 +6202,8 @@ function renderSettings() {
         ${s.playerPreset === "other" ? " · 自訂" : ""}<br>
         <strong>可用報到站：${stations}</strong>
         ＝ min(裁判 ${s.referees}，對戰盤 ${s.stadiums}) · 分派：<strong>${zones}</strong><br>
-        瑞士制 <strong>${s.swissRounds}</strong> 輪 · 淘汰賽 <strong>${s.koSize} 強</strong> · 入圍 <strong>${qualifyRuleLabel(s.qualifyRule)}</strong>
-        ${lockedPlayers ? "<br><span class='meta'>比賽已開始，設定人數唔好喺呢度改；遲到選手請去「選手」頁加入。仍可改裁判／對戰盤／輪次／淘汰名額／入圍規則。</span>" : ""}
+        瑞士制 <strong>${s.swissRounds}</strong> 輪 · 淘汰賽 <strong>${s.koSize} 強</strong> · 入圍 <strong>${qualifyRuleLabel(s.qualifyRule)}</strong> · 陀螺限制：<strong>${s.disableDeckRestrictions ? "已取消（自由配搭）" : "啟用（T0／T1 及不可重複）"}</strong>
+        ${lockedPlayers ? "<br><span class='meta'>比賽已開始，設定人數唔好喺呢度改；遲到選手請去「選手」頁加入。仍可改裁判／對戰盤／輪次／淘汰名額／入圍規則／陀螺限制。</span>" : ""}
       </div>`;
   }
 }
@@ -8282,6 +8297,7 @@ function init() {
     const playerPreset = document.getElementById("setPlayerPreset")?.value || "16";
     const koSize = parseInt(document.getElementById("setKoSize")?.value, 10);
     const qualifyRule = document.getElementById("setQualifyRule")?.value || "B";
+    const disableDeckRestrictions = document.getElementById("setDeckRestrictions")?.value === "off";
     const playerCount =
       playerPreset === "other"
         ? parseInt(document.getElementById("setPlayerCountCustom")?.value, 10)
@@ -8294,6 +8310,7 @@ function init() {
       playerPreset,
       koSize,
       qualifyRule,
+      disableDeckRestrictions,
     });
     const stations = Math.max(1, Math.min(tmp.referees, tmp.stadiums));
     fillSettingsCalculator(tmp.playerCount, tmp.swissRounds, tmp.koSize);
@@ -8303,7 +8320,7 @@ function init() {
       preview.innerHTML = `
           <div class="hint" style="margin:0">
             <strong>預覽 · ${tmp.playerCount} 人</strong>（每輪 ${Math.floor(tmp.playerCount / 2)} 場${tmp.playerCount % 2 ? "＋1 輪空" : ""}）
-            · 站 ${stations} · 瑞士 ${tmp.swissRounds} 輪 · 淘汰 ${tmp.koSize} 強 · 入圍 ${qualifyRuleLabel(tmp.qualifyRule)}<br>
+            · 站 ${stations} · 瑞士 ${tmp.swissRounds} 輪 · 淘汰 ${tmp.koSize} 強 · 入圍 ${qualifyRuleLabel(tmp.qualifyRule)} · 陀螺限制：${tmp.disableDeckRestrictions ? "已取消" : "啟用"}<br>
             分派：<strong>${zones}</strong>
             <br><span class="meta">按「儲存設定」後生效</span>
           </div>`;
@@ -8319,7 +8336,7 @@ function init() {
     updateQualifyRuleHint(tmp.qualifyRule);
     syncPlayerCountCustomVisibility();
   };
-  ["setReferees", "setStadiums", "setSwissRounds", "setPlayerPreset", "setPlayerCountCustom", "setKoSize", "setQualifyRule"].forEach(
+  ["setReferees", "setStadiums", "setSwissRounds", "setPlayerPreset", "setPlayerCountCustom", "setKoSize", "setQualifyRule", "setDeckRestrictions"].forEach(
     (id) => {
       document.getElementById(id)?.addEventListener("change", previewSettings);
       document.getElementById(id)?.addEventListener("input", previewSettings);
