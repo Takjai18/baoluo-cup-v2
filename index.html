@@ -5,25 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0a0a0a" />
-  <title>寶螺盃 · 瑞士制管理系統</title>
+  <title>寶螺盃 · 宣道會基蔭堂 不想上班上學團契</title>
   <!-- 官方感：粗體 condensed 英字 + 繁中 Noto -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20260825n" />
+  <link rel="stylesheet" href="styles.css?v=20261129a" />
 </head>
 <body>
-  <!-- 官方風格螢光黃綠 Banner：教會 | 寶螺盃 | BX Logo -->
+  <!-- 電競賽事級官方 Banner：教會 | 寶螺盃 | BX Logo -->
   <div class="bx-banner" role="banner">
     <div class="bx-banner-inner">
       <div class="bx-banner-left">
+        <div class="bx-broadcast-tag"><span class="bx-live-dot" aria-hidden="true"></span>OFFICIAL CHAMPIONSHIP STAGE</div>
         <p class="bx-banner-orgs">
-          <span class="bx-org-line">九龍城基督徒會</span>
-          <span class="bx-org-x" aria-hidden="true">×</span>
           <span class="bx-org-line">宣道會基蔭堂</span>
+          <span class="bx-org-x" aria-hidden="true">·</span>
+          <span class="bx-org-line">不想上班上學團契</span>
         </p>
       </div>
-      <h1 class="bx-banner-title">寶螺盃</h1>
+      <div class="bx-banner-center">
+        <h1 class="bx-banner-title">寶螺盃</h1>
+        <div class="bx-banner-sub">不想上班上學團契 · BEYBLADE X</div>
+      </div>
       <div class="bx-banner-right">
         <div class="bx-logo-wrap" title="Beyblade X">
           <img
@@ -44,7 +48,7 @@
     <header class="header">
       <div class="header-brand">
         <div>
-          <p class="subtitle">瑞士制管理系統 · 現場計分 · v2</p>
+          <p class="subtitle">宣道會基蔭堂 · 不想上班上學團契 · 瑞士制管理系統</p>
         </div>
       </div>
       <div class="header-status">
@@ -83,6 +87,7 @@
           <div class="panel-header">
             <h2>大會設定</h2>
             <div class="btn-row">
+              <button class="btn btn-danger" id="btnNewTournament" type="button">開新比賽</button>
               <button class="btn btn-primary" id="btnSaveSettings" type="button">儲存設定</button>
             </div>
           </div>
@@ -445,6 +450,7 @@
             <div class="btn-row">
               <button class="btn btn-ghost" id="btnFillDemo">填入示範</button>
               <button class="btn btn-ghost" id="btnClearPlayers">清空</button>
+              <button class="btn btn-secondary" id="btnRestartMatches" type="button" style="display:none">重開賽程（保留選手）</button>
               <button class="btn btn-primary" id="btnStartTournament" disabled>開始比賽 · 產生第 1 輪</button>
             </div>
           </div>
@@ -453,11 +459,11 @@
 
           <div class="player-filter-bar" id="playerFilterBar">
             <div class="player-filter-group">
-              <span class="player-filter-label">教會</span>
-              <div class="player-filter-chips" role="group" aria-label="教會篩選">
+              <span class="player-filter-label">身份</span>
+              <div class="player-filter-chips" role="group" aria-label="身份篩選">
                 <button type="button" class="player-filter-chip active" data-filter-church="all">全部</button>
-                <button type="button" class="player-filter-chip kcc" data-filter-church="kcc">城基</button>
-                <button type="button" class="player-filter-chip ky" data-filter-church="ky">基蔭</button>
+                <button type="button" class="player-filter-chip ky" data-filter-church="ky">團契</button>
+                <button type="button" class="player-filter-chip kcc" data-filter-church="kcc">嘉賓</button>
               </div>
             </div>
             <div class="player-filter-group">
@@ -475,14 +481,14 @@
             <h3 class="section-label" id="addPlayerHeading">預先登記姓名</h3>
             <div class="add-player-form">
               <input type="text" id="newName" class="input" placeholder="姓名" maxlength="20" />
-              <div class="church-checks" id="newChurchChecks" role="radiogroup" aria-label="所屬教會">
-                <label class="church-check kcc">
-                  <input type="radio" name="newChurch" value="kcc" checked />
-                  <span>九龍城基督徒會</span>
-                </label>
+              <div class="church-checks" id="newChurchChecks" role="radiogroup" aria-label="參賽身份">
                 <label class="church-check ky">
-                  <input type="radio" name="newChurch" value="ky" />
-                  <span>宣道會基蔭堂</span>
+                  <input type="radio" name="newChurch" value="ky" checked />
+                  <span>不想上班上學團契</span>
+                </label>
+                <label class="church-check kcc">
+                  <input type="radio" name="newChurch" value="kcc" />
+                  <span>嘉賓／其他</span>
                 </label>
               </div>
               <button class="btn btn-secondary" id="btnAddPlayer" type="button">預先登記</button>
@@ -650,13 +656,13 @@
             <div class="add-player-form">
               <input type="text" id="drawExtraName" class="input" placeholder="姓名" maxlength="20" />
               <div class="church-checks" id="drawExtraChurch" role="radiogroup" aria-label="所屬">
-                <label class="church-check kcc">
-                  <input type="radio" name="drawExtraChurch" value="kcc" />
-                  <span>九龍城基督徒會</span>
-                </label>
                 <label class="church-check ky">
                   <input type="radio" name="drawExtraChurch" value="ky" />
-                  <span>宣道會基蔭堂</span>
+                  <span>不想上班上學團契</span>
+                </label>
+                <label class="church-check kcc">
+                  <input type="radio" name="drawExtraChurch" value="kcc" />
+                  <span>嘉賓</span>
                 </label>
                 <label class="church-check">
                   <input type="radio" name="drawExtraChurch" value="out" checked />
@@ -767,8 +773,20 @@
           <button class="btn-icon" id="btnCloseCloudCreate" type="button">✕</button>
         </div>
         <div class="modal-body">
-          <p class="hint">會將而家本機資料上傳，並產生比賽 ID。請設定主持碼（至少 4 位）畀可以改分嘅工作人員。</p>
-          <label class="settings-field">
+          <p class="hint">建立新雲端比賽並產生比賽 ID。請設定主持碼（至少 4 位）畀可以改分嘅工作人員。</p>
+          <div class="join-roles" id="cloudCreateModeGroup" role="radiogroup" aria-label="開賽資料選項">
+            <label class="join-role">
+              <input type="radio" name="cloudCreateMode" value="fresh" checked />
+              <strong>開全新比賽（清空舊資料）</strong>
+              <span>自動清除本機舊選手同賽果，由零開始新賽事</span>
+            </label>
+            <label class="join-role">
+              <input type="radio" name="cloudCreateMode" value="keep" />
+              <strong>帶入目前本機資料</strong>
+              <span>保留而家本機名單、設定同賽果，上傳到新雲端房</span>
+            </label>
+          </div>
+          <label class="settings-field mt-16">
             <span class="section-label">主持碼</span>
             <input type="password" id="cloudCreatePass" class="input" autocomplete="new-password" placeholder="至少 4 位" />
           </label>
@@ -904,10 +922,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="firebase-config.js?v=20260819e"></script>
-  <script src="sync.js?v=20260825h"></script>
+  <script src="sync.js?v=20261129a"></script>
   <!-- cache-bust：確保 GitHub Pages 載入最新 JS -->
   <script src="parts.js?v=20260824a"></script>
   <script src="cutoff.js?v=20260824a"></script>
-  <script src="app.js?v=20260825p"></script>
+  <script src="app.js?v=20261129a"></script>
 </body>
 </html>

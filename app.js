@@ -404,13 +404,13 @@ function assignMatchZones(matches) {
 }
 
 const CHURCH = {
-  kcc: { id: "kcc", short: "城基", full: "九龍城基督徒會" },
-  ky: { id: "ky", short: "基蔭", full: "宣道會基蔭堂" },
+  ky: { id: "ky", short: "團契", full: "宣道會基蔭堂 · 不想上班上學團契" },
+  kcc: { id: "kcc", short: "嘉賓", full: "嘉賓／其他" },
 };
 
 const DEMO_PLAYERS = [
-  ["陳大文", "kcc"], ["李小明", "kcc"], ["王志強", "kcc"], ["張美玲", "kcc"],
-  ["劉偉傑", "kcc"], ["黃嘉欣", "kcc"], ["周子豪", "kcc"], ["吳詠詩", "kcc"],
+  ["陳大文", "ky"], ["李小明", "ky"], ["王志強", "ky"], ["張美玲", "ky"],
+  ["劉偉傑", "ky"], ["黃嘉欣", "ky"], ["周子豪", "ky"], ["吳詠詩", "ky"],
   ["林俊傑", "ky"], ["何家輝", "ky"], ["鄭雅婷", "ky"], ["謝志明", "ky"],
   ["馬啟聰", "ky"], ["楊曉彤", "ky"], ["羅偉業", "ky"], ["許心怡", "ky"],
 ];
@@ -766,15 +766,20 @@ function restoreBackupById(id) {
   if (!confirm(`還原備份「${item.label}」（${new Date(item.ts).toLocaleString("zh-HK")}）？\n會覆蓋目前資料。`)) {
     return false;
   }
+  const wasInCloud = !!window.BaoluoSync?.getRoomId?.();
+  if (wasInCloud) abandonCloudRoom();
   const data = item.data;
   state = { ...defaultState(), ...data };
   state.settings = normalizeSettings(data.settings || state.settings);
   state.players = migratePlayers(data.players);
   state.knockout = migrateKnockout(data.knockout);
   state.draw = normalizeDraw(data.draw);
+  state.instanceId = data.instanceId || newTournamentInstanceId();
+  cloudHydrated = true;
+  resetRuntimeUiState();
   saveState();
   render();
-  toast("已還原備份", "success");
+  toast(wasInCloud ? "已還原備份（並離開舊雲端房）" : "已還原備份", "success");
   return true;
 }
 
@@ -839,11 +844,11 @@ function playerById(id) {
 
 function parseChurch(s) {
   const t = String(s || "").trim().toLowerCase();
-  if (["kcc", "城基", "九龍城", "九龍城基督徒會", "kowloon", "kc"].includes(t)) return "kcc";
-  if (["ky", "基蔭", "宣道會基蔭堂", "kei yam", "keiyam", "基蔭堂"].includes(t)) return "ky";
-  if (t.includes("城基") || t.includes("九龍") || t.includes("kcc")) return "kcc";
-  if (t.includes("基蔭") || t.includes("ky") || t.includes("宣道")) return "ky";
-  return null;
+  if (["ky", "團契", "不想上班上學", "不想上班上學團契", "基蔭", "宣道會基蔭堂", "kei yam", "keiyam", "基蔭堂"].includes(t)) return "ky";
+  if (["kcc", "嘉賓", "guest", "其他", "嘉賓／其他"].includes(t)) return "kcc";
+  if (t.includes("團契") || t.includes("上班") || t.includes("基蔭") || t.includes("ky") || t.includes("宣道")) return "ky";
+  if (t.includes("嘉賓") || t.includes("guest") || t.includes("kcc")) return "kcc";
+  return "ky";
 }
 
 // ─── Stats & Ranking ─────────────────────────────────────
@@ -1604,10 +1609,8 @@ function generateSwissPairings() {
 }
 
 function pairRoundOne(players) {
-  const kcc = players.filter((p) => p.church === "kcc");
-  const ky = players.filter((p) => p.church === "ky");
-  kcc.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
-  ky.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
+  const kcc = shuffleList(players.filter((p) => p.church === "kcc"));
+  const ky = shuffleList(players.filter((p) => p.church === "ky"));
 
   const pairs = [];
   const used = new Set();
@@ -1618,7 +1621,7 @@ function pairRoundOne(players) {
     used.add(kcc[i].id);
     used.add(ky[i].id);
   }
-  const left = players.filter((p) => !used.has(p.id));
+  const left = shuffleList(players.filter((p) => !used.has(p.id)));
   for (let i = 0; i < left.length; i += 2) {
     if (left[i + 1]) pairs.push([left[i], left[i + 1]]);
     else pairs.push([left[i], null]);
@@ -2334,7 +2337,7 @@ function fillDemo() {
   const list = [];
   for (let i = 0; i < n; i++) {
     const name = demoPlayerName(i);
-    const church = i % 2 === 0 ? "kcc" : "ky";
+    const church = "ky";
     const template = DEMO_DECKS[i % DEMO_DECKS.length];
     const beys = template.map(demoBeyFromTemplate);
     const p = makePlayer(name, church, beys);
@@ -3983,20 +3986,130 @@ function saveKoResult(matchRef, winnerId, p1Bp, p2Bp) {
   return true;
 }
 
-function resetAll() {
+function hideScorePadDom() {
+  if (isScorePadOpen()) {
+    const pad = document.getElementById("scorePad");
+    if (pad) {
+      pad.classList.add("hidden");
+      pad.setAttribute("aria-hidden", "true");
+    }
+    document.body.classList.remove("is-score-pad");
+  }
+}
+
+function resetRuntimeUiState(opts = {}) {
+  padOpenKey = null;
+  padPickSide = null;
+  padBeyP1 = 0;
+  padBeyP2 = 0;
+  padBusy = false;
+  playerFilterChurch = "all";
+  playerFilterDeck = "all";
+  drawRolling = false;
+  try { closeDeckModal?.(); } catch (_) {}
+  try { closeScoreModal?.(); } catch (_) {}
+  try { closeManualModal?.(); } catch (_) {}
+  try { closeBeyOrderModal?.(); } catch (_) {}
+  try { closeTieWinnerModal?.(); } catch (_) {}
+  const preview = document.getElementById("exportPreview");
+  if (preview) preview.textContent = "";
+  const cloudRes = document.getElementById("cloudCreateResult");
+  if (cloudRes) {
+    cloudRes.classList.add("hidden");
+    cloudRes.innerHTML = "";
+  }
+  if (!opts.keepCloudPass) {
+    const p1 = document.getElementById("cloudCreatePass");
+    const p2 = document.getElementById("cloudCreatePass2");
+    if (p1) p1.value = "";
+    if (p2) p2.value = "";
+  }
+}
+
+function performFullReset(opts = {}) {
+  const keepSettings = !!opts.keepSettings;
+  const prevSettings = keepSettings ? normalizeSettings(state.settings) : null;
+  abandonCloudRoom();
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY + "-rev");
+  } catch (_) {}
+  hideScorePadDom();
+  setDeviceRole("desk");
+  setPadUiPreferred(false);
+  cloudHydrated = true;
+  state = defaultState();
+  if (prevSettings) state.settings = prevSettings;
+  state.instanceId = newTournamentInstanceId();
+  resetRuntimeUiState({ keepCloudPass: !!opts.keepCloudPass });
+  saveState();
+  render();
+}
+
+function resetAll(opts = {}) {
+  const inCloud = !!window.BaoluoSync?.getRoomId?.();
+  if (!opts.skipConfirm) {
+    const msg = inCloud
+      ? "確定清除全部資料？\n會離開而家呢場雲端比賽（舊 ID 唔會帶去新場）。手機／iPad 要用新比賽 ID 重新加入。\n此操作無法復原。"
+      : "確定清除全部資料？此操作無法復原。";
+    if (!confirm(msg)) return;
+  }
+  performFullReset({ keepSettings: !!opts.keepSettings });
+  switchTab(opts.targetTab || "players");
+  toast(inCloud ? "已徹底重置並離開舊雲端比賽，可開全新賽事。" : "已徹底重置全部資料", "success");
+}
+
+function startNewTournamentFresh() {
+  const inCloud = !!window.BaoluoSync?.getRoomId?.();
+  const hasData = !isFreshTournamentState(state) || (state.draw?.results?.length || 0) > 0;
+  if (hasData || inCloud) {
+    const msg = inCloud
+      ? "開全新一場比賽？\n會清空目前全部選手、對戰賽果同抽籤紀錄，並離開舊雲端比賽（保留現時賽制設定）。確定？"
+      : "開全新一場比賽？\n會清空目前全部選手、對戰賽果同抽籤紀錄（保留現時賽制設定）。確定？";
+    if (!confirm(msg)) return;
+  }
+  performFullReset({ keepSettings: true });
+  switchTab("players");
+  toast(inCloud ? "已開全新比賽並離開舊雲端房" : "已開全新比賽，可開始登記選手", "success");
+}
+
+function restartMatchesKeepPlayers() {
+  if (state.phase === "setup" && !state.rounds.length && !state.knockout && !state.cutPlayoff) {
+    toast("目前尚未開賽，無需重開賽程", "error");
+    return;
+  }
   const inCloud = !!window.BaoluoSync?.getRoomId?.();
   const msg = inCloud
-    ? "確定清除全部資料？\n會離開而家呢場雲端比賽（舊 ID 唔會帶去新場）。手機／iPad 要用新比賽 ID 重新加入。\n此操作無法復原。"
-    : "確定清除全部資料？此操作無法復原。";
+    ? "重開賽程（保留選手名單、陀螺登記同賽制設定）？\n會清空所有瑞士輪、加賽、淘汰賽結果同遲到標記，並離開舊雲端房（避免舊手機賽果覆蓋返轉頭）。確定？"
+    : "重開賽程（保留選手名單、陀螺登記同賽制設定）？\n會清空所有瑞士輪、加賽、淘汰賽結果同遲到標記，回到開賽前狀態。確定？";
   if (!confirm(msg)) return;
-  abandonCloudRoom();
-  state = defaultState();
+  pushAutoBackup("重開賽程前");
+  if (inCloud) abandonCloudRoom();
+  hideScorePadDom();
+  setDeviceRole("desk");
+  setPadUiPreferred(false);
+  state.phase = "setup";
+  state.currentRound = 0;
+  state.rounds = [];
+  state.knockout = null;
+  state.cutPlayoff = null;
+  (state.players || []).forEach((p) => {
+    p.late = false;
+    p.lateAt = null;
+  });
   state.instanceId = newTournamentInstanceId();
+  cloudHydrated = true;
+  resetRuntimeUiState();
   saveState();
   render();
   switchTab("players");
-  toast(inCloud ? "已重置並離開舊雲端比賽。請重新建立雲端比賽。" : "已重置", "success");
+  toast(inCloud ? "已清空賽果並離開舊雲端房（選手名單已保留）" : "已清空賽果，可重新按「開始比賽」", "success");
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("btnNewTournament")?.addEventListener("click", startNewTournamentFresh);
+  document.getElementById("btnRestartMatches")?.addEventListener("click", restartMatchesKeepPlayers);
+});
 
 // ─── Export ──────────────────────────────────────────────
 function downloadText(filename, text, mime = "text/plain;charset=utf-8") {
@@ -4048,7 +4161,7 @@ function exportStandingsCsv() {
 }
 
 function exportMatchesCsv() {
-  const lines = ["階段,輪次,場次,報到區,選手1,教會1,選手2,教會2,勝方,P1比賽分,P2比賽分,同教會,標籤"];
+  const lines = ["階段,輪次,場次,報到區,選手1,身份1,選手2,身份2,勝方,P1比賽分,P2比賽分,同組,標籤"];
   for (const r of state.rounds) {
     for (const m of r.matches) {
       const p1 = playerById(m.p1);
@@ -4140,7 +4253,7 @@ function exportTextReport() {
     for (const m of r.matches) {
       const p1 = playerById(m.p1);
       const p2 = playerById(m.p2);
-      const same = p1?.church === p2?.church ? "同教會" : "不同教會";
+      const same = p1?.church === p2?.church ? "團契內戰" : "團契 vs 嘉賓";
       if (m.done) {
         const w = playerById(m.winner);
         t += `  桌${m.table}: ${p1?.name} ${m.p1Bp} - ${m.p2Bp} ${p2?.name}  → 勝：${w?.name}（${same}）\n`;
@@ -4179,15 +4292,20 @@ function importJsonFile(file) {
       const data = JSON.parse(reader.result);
       if (!data.players || !Array.isArray(data.players)) throw new Error("格式錯誤");
       if (!confirm("還原會覆蓋目前資料，確定？")) return;
+      const wasInCloud = !!window.BaoluoSync?.getRoomId?.();
       pushAutoBackup("還原前自動備份");
+      if (wasInCloud) abandonCloudRoom();
       state = { ...defaultState(), ...data };
       state.settings = normalizeSettings(data.settings || state.settings);
       state.players = migratePlayers(state.players);
       state.knockout = migrateKnockout(data.knockout);
       state.draw = normalizeDraw(data.draw);
+      state.instanceId = data.instanceId || newTournamentInstanceId();
+      cloudHydrated = true;
+      resetRuntimeUiState();
       saveState();
       render();
-      toast("已還原備份", "success");
+      toast(wasInCloud ? "已還原 JSON 備份（並離開舊雲端房）" : "已還原備份", "success");
     } catch (e) {
       toast("JSON 無效：" + e.message, "error");
     }
@@ -5305,8 +5423,8 @@ function renderPlayers() {
   const deckNone = state.players.length - deckDone - deckPartial;
 
   document.getElementById("churchSummary").innerHTML = `
-    <span><span class="church-tag kcc">城基</span> <strong>${kcc}</strong> 人</span>
-    <span><span class="church-tag ky">基蔭</span> <strong>${ky}</strong> 人</span>
+    <span><span class="church-tag ky">不想上班上學團契</span> <strong>${ky}</strong> 人</span>
+    ${kcc ? `<span><span class="church-tag kcc">嘉賓</span> <strong>${kcc}</strong> 人</span>` : ""}
   `;
 
   document.getElementById("deckSummaryBar").innerHTML = `
@@ -5365,15 +5483,15 @@ function renderPlayers() {
               <input type="text" class="pc-name-input" data-id="${p.id}" value="${escapeAttr(p.name)}" maxlength="20" />
             </div>
             <div class="pc-church church-checks compact" data-id="${p.id}" role="radiogroup">
-              <label class="church-check kcc ${p.church === "kcc" ? "on" : ""}">
-                <input type="radio" class="pc-church-radio" name="church_${p.id}" data-id="${p.id}" value="kcc"
-                  ${p.church === "kcc" ? "checked" : ""} ${state.phase !== "setup" ? "disabled" : ""} />
-                <span>城基</span>
-              </label>
               <label class="church-check ky ${p.church === "ky" ? "on" : ""}">
                 <input type="radio" class="pc-church-radio" name="church_${p.id}" data-id="${p.id}" value="ky"
                   ${p.church === "ky" ? "checked" : ""} ${state.phase !== "setup" ? "disabled" : ""} />
-                <span>基蔭</span>
+                <span>團契</span>
+              </label>
+              <label class="church-check kcc ${p.church === "kcc" ? "on" : ""}">
+                <input type="radio" class="pc-church-radio" name="church_${p.id}" data-id="${p.id}" value="kcc"
+                  ${p.church === "kcc" ? "checked" : ""} ${state.phase !== "setup" ? "disabled" : ""} />
+                <span>嘉賓</span>
               </label>
             </div>
             <label class="pc-late-check ${p.late ? "on" : ""}" title="已知會遲到、尚未到場先勾。到達後取消：之後輪次當準時，唔再自動 0–4。本輪已記嘅坐場 0–4 會保留。">
@@ -5430,6 +5548,10 @@ function renderPlayers() {
   startBtn.disabled = !(state.phase === "setup" && state.players.length >= 2);
   document.getElementById("btnFillDemo").disabled = state.phase !== "setup";
   document.getElementById("btnClearPlayers").disabled = state.phase !== "setup";
+  const restartBtn = document.getElementById("btnRestartMatches");
+  if (restartBtn) {
+    restartBtn.style.display = state.phase !== "setup" ? "" : "none";
+  }
 }
 
 function escapeAttr(s) {
@@ -5550,7 +5672,7 @@ function renderMatchCardStaff(m, round, statsMap) {
       <div class="match-top">
         <span class="match-num">場次 ${m.table}</span>
         <span class="zone-badge zone-${zCode}">報到：${escapeHtml(zLabel)}</span>
-        <span class="vs-tag ${same ? "same" : "diff"}">${same ? "同教會" : "不同教會"}</span>
+        <span class="vs-tag diff">${same ? "團契對戰" : "團契 vs 嘉賓"}</span>
       </div>
       <div class="match-players">
         <div class="player-side ${m.done && m.winner === m.p1 ? "winner" : ""} ${m.done && m.winner === m.p2 ? "loser" : ""}">
@@ -7709,7 +7831,9 @@ function showCloudIdModal() {
   openModal("cloudIdModal");
 }
 
+let cloudCreateBusy = false;
 async function handleCloudCreate() {
+  if (cloudCreateBusy) return;
   if (!assertCanWrite()) return;
   const sync = window.BaoluoSync;
   if (!sync?.isConfigReady?.()) {
@@ -7726,23 +7850,40 @@ async function handleCloudCreate() {
     toast("兩次主持碼唔一致", "error");
     return;
   }
-  if (
-    !isFreshTournamentState(state) &&
-    !confirm("而家本機仲有比賽資料。建立新雲端會把呢份資料帶去新場。\n若要開全新一場，請先撳「重置全部資料」。繼續？")
-  ) {
-    return;
+  const createMode = document.querySelector('input[name="cloudCreateMode"]:checked')?.value || "fresh";
+  const wantFresh = createMode === "fresh";
+  if (wantFresh && !isFreshTournamentState(state)) {
+    if (!confirm("將清空本機舊選手同賽果（保留現時賽制設定），再建立全新雲端比賽。確定？")) {
+      return;
+    }
   }
+  if (sync.getRoomId?.()) {
+    if (!confirm("而家已連住另一場雲端比賽。建立新場會先離開舊場，繼續？")) return;
+  }
+  cloudCreateBusy = true;
+  const confirmBtn = document.getElementById("btnCloudCreateConfirm");
+  if (confirmBtn) confirmBtn.disabled = true;
   try {
     if (sync.getRoomId?.()) {
-      if (!confirm("而家已連住另一場雲端比賽。建立新場會先離開舊場，繼續？")) return;
-      if (cloudHydrated && !isFreshTournamentState(state)) await sync.flush?.(state);
+      if (!wantFresh && cloudHydrated && !isFreshTournamentState(state)) await sync.flush?.(state);
       sync.leaveRoom();
     }
-    if (!state.instanceId) state.instanceId = newTournamentInstanceId();
-    saveState();
-    setDeviceRole("desk");
+    if (wantFresh) {
+      performFullReset({ keepSettings: true, keepCloudPass: true });
+    } else {
+      hideScorePadDom();
+      resetRuntimeUiState({ keepCloudPass: true });
+      if (!state.instanceId) state.instanceId = newTournamentInstanceId();
+      saveState();
+      setDeviceRole("desk");
+      setPadUiPreferred(false);
+    }
     const { roomId } = await sync.createRoom(p1, state);
     cloudHydrated = true;
+    const passEl1 = document.getElementById("cloudCreatePass");
+    const passEl2 = document.getElementById("cloudCreatePass2");
+    if (passEl1) passEl1.value = "";
+    if (passEl2) passEl2.value = "";
     const result = document.getElementById("cloudCreateResult");
     if (result) {
       result.classList.remove("hidden");
@@ -7767,6 +7908,9 @@ async function handleCloudCreate() {
   } catch (e) {
     console.error(e);
     toast(e.message || String(e), "error");
+  } finally {
+    cloudCreateBusy = false;
+    if (confirmBtn) confirmBtn.disabled = false;
   }
 }
 
@@ -7781,29 +7925,35 @@ async function joinCloudRoom(joinRole, roomId, pass) {
     return false;
   }
   if (joinRole === "view") pass = "";
+  // 先確認是否覆蓋本機舊資料，避免先建立 onSnapshot 監聽引發競態條件
+  if (
+    !isFreshTournamentState(state) &&
+    !confirm("加入雲端會完全切換到該場比賽資料（清除目前本機舊資料）。確定繼續？")
+  ) {
+    return false;
+  }
   if (sync.getRoomId?.()) {
     if (cloudHydrated && !isFreshTournamentState(state)) await sync.flush?.(state);
     sync.leaveRoom();
   }
   const joined = await sync.joinRoom(roomId, pass);
-  if (joined.state) {
-    if (
-      state.players.length > 0 &&
-      !confirm("加入雲端會用遠端資料覆蓋本機畫面。本機而家有資料，確定繼續？")
-    ) {
-      sync.leaveRoom();
-      updateSyncUi();
-      return false;
-    }
-    applyRemoteTournamentState(
-      {
-        rev: joined.rev,
-        state: joined.state,
-        updatedAt: null,
-      },
-      { force: true }
-    );
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY + "-rev");
+  } catch (_) {}
+  if (joinRole !== "score") {
+    hideScorePadDom();
+    setPadUiPreferred(false);
   }
+  resetRuntimeUiState();
+  applyRemoteTournamentState(
+    {
+      rev: joined.rev || 0,
+      state: joined.state || defaultState(),
+      updatedAt: null,
+    },
+    { force: true }
+  );
   const role = joined.role === "host" ? joinRole : "view";
   setDeviceRole(role);
   cloudHydrated = true;
